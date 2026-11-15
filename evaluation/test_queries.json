@@ -1,0 +1,22 @@
+[
+  {
+    "question": "What is the minimum attendance requirement?",
+    "domain": "education",
+    "expected_filename": "education_policy.txt"
+  },
+  {
+    "question": "How many days of annual leave do employees receive?",
+    "domain": "business",
+    "expected_filename": "employee_handbook.txt"
+  },
+  {
+    "question": "What documents are needed to apply for an academic extension?",
+    "domain": "education",
+    "expected_filename": "education_policy.txt"
+  },
+  {
+    "question": "Who approves a purchase request?",
+    "domain": "business",
+    "expected_filename": "employee_handbook.txt"
+  }
+]

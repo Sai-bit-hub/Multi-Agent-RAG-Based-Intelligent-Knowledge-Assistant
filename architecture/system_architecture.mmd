@@ -1,0 +1,18 @@
+flowchart TD
+ U[User Interface: Upload / Chat / Voice] --> API[FastAPI Backend]
+ API --> ING[Ingestion Pipeline]
+ ING --> EXT[PDF / DOCX / TXT / CSV Extraction]
+ EXT --> CLEAN[Cleaning and Chunking]
+ CLEAN --> EMB[Embedding Generation]
+ EMB --> VDB[(ChromaDB Vector Store)]
+ API --> Q[Query Understanding Agent]
+ Q --> ORCH[Multi-Agent Orchestrator]
+ ORCH --> RET[Retrieval Agent]
+ RET <--> VDB
+ RET --> GEN[Response Generation Agent]
+ ORCH --> CLAR[Clarification Agent]
+ ORCH --> MEM[Conversation Memory Agent]
+ GEN --> LLM[LLM / Foundation Model]
+ LLM --> CIT[Answer and Source Generation]
+ CIT --> UI[Response Interface]
+ UI --> VOICE[Web Speech API: planned]

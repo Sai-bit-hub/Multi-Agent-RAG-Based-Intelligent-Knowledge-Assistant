@@ -1,0 +1,22 @@
+[
+  {"id": "edu-fact-1", "question": "What is the minimum attendance requirement?", "domain": "education", "expected_type": "factual", "expected_filename": "education_policy.txt", "expected_keywords": ["75", "attendance"]},
+  {"id": "edu-proc-1", "question": "How do I request an academic extension?", "domain": "education", "expected_type": "procedural", "expected_filename": "education_policy.txt", "expected_keywords": ["written request", "instructor", "deadline"]},
+  {"id": "edu-comp-1", "question": "Compare the attendance requirement with the academic extension process.", "domain": "education", "expected_type": "comparative", "expected_filename": "education_policy.txt", "expected_keywords": ["attendance", "extension"]},
+
+  {"id": "biz-fact-1", "question": "How many days of annual leave do employees receive?", "domain": "business", "expected_type": "factual", "expected_filename": "employee_handbook.txt", "expected_keywords": ["18", "working days"]},
+  {"id": "biz-proc-1", "question": "What steps should I follow to request annual leave?", "domain": "business", "expected_type": "procedural", "expected_filename": "employee_handbook.txt", "expected_keywords": ["hr portal", "five working days"]},
+  {"id": "biz-comp-1", "question": "Compare annual leave with the purchase request approval process.", "domain": "business", "expected_type": "comparative", "expected_filename": "employee_handbook.txt", "expected_keywords": ["leave", "purchase"]},
+
+  {"id": "hc-fact-1", "question": "How far in advance must clinic appointments be canceled?", "domain": "healthcare", "expected_type": "factual", "expected_filename": "clinic_patient_guide.txt", "expected_keywords": ["24 hours"]},
+  {"id": "hc-proc-1", "question": "How do patients submit a prescription refill request?", "domain": "healthcare", "expected_type": "procedural", "expected_filename": "clinic_patient_guide.txt", "expected_keywords": ["patient portal", "medications", "48"]},
+  {"id": "hc-comp-1", "question": "Compare telehealth consultations with emergency triage rules.", "domain": "healthcare", "expected_type": "comparative", "expected_filename": "clinic_patient_guide.txt", "expected_keywords": ["telehealth", "911"]},
+
+  {"id": "amb-1", "question": "What should I do about it?", "domain": "education", "expected_type": "ambiguous", "expected_filename": null, "expected_keywords": []},
+  {"id": "amb-2", "question": "How do I apply?", "domain": "business", "expected_type": "ambiguous", "expected_filename": null, "expected_keywords": []},
+  {"id": "amb-3", "question": "What is the policy?", "domain": null, "expected_type": "ambiguous", "expected_filename": null, "expected_keywords": []},
+
+  {"id": "gap-1", "question": "What is the dental insurance coverage limit for orthodontics?", "domain": "healthcare", "expected_type": "factual", "expected_filename": null, "expected_keywords": []},
+  {"id": "gap-2", "question": "What is the dental coverage limit for braces?", "domain": "healthcare", "expected_type": "factual", "expected_filename": null, "expected_keywords": []},
+  {"id": "gap-3", "question": "What is the tuition refund deadline for dropped courses?", "domain": "education", "expected_type": "factual", "expected_filename": null, "expected_keywords": []},
+  {"id": "gap-4", "question": "What is the company 401k matching percentage?", "domain": "business", "expected_type": "factual", "expected_filename": null, "expected_keywords": []}
+]

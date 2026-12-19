@@ -1,0 +1,1546 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>Knowledge Assistant</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #18243b;
+      --muted: #69758b;
+      --line: #e3e8f1;
+      --surface: #ffffff;
+      --canvas: #f7f8fc;
+      --accent: #4d5ddd;
+      --accent-dark: #3d4cc3;
+      --accent-soft: #eff1ff;
+      --teal: #137c70;
+      --green: #23835b;
+      --amber: #9b6b14;
+      --amber-soft: #fff8e6;
+      --red: #a83e45;
+      --red-soft: #fff0f0;
+      --shadow: 0 12px 36px rgba(27, 43, 75, .07);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.55 Inter, "Segoe UI", Arial, sans-serif; }
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; }
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+    .sidebar { padding: 27px 17px 20px; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 100vh; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px 30px; }
+    .brand-icon { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(145deg, #6676f4, #4554c6); color: white; font-size: 19px; box-shadow: 0 5px 12px #4d5ddd38; }
+    .brand strong { display: block; font-size: 14px; letter-spacing: -.2px; }
+    .brand small { color: var(--muted); font-size: 11px; }
+    .nav-label { padding: 0 11px; margin: 0 0 9px; color: #9aa4b5; font-size: 10px; font-weight: 750; letter-spacing: 1.2px; text-transform: uppercase; }
+    .nav { display: grid; gap: 5px; }
+    .nav button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 0; border-radius: 9px; background: transparent; text-align: left; color: #58657b; cursor: pointer; font-size: 13px; font-weight: 580; transition: background .16s, color .16s; }
+    .nav button:hover { background: #f5f6fb; color: var(--ink); }
+    .nav button.active { background: var(--accent-soft); color: var(--accent-dark); font-weight: 680; }
+    .nav-icon { width: 21px; text-align: center; font-size: 15px; }
+    .nav-step { margin-left: auto; color: #a1aabd; font-size: 10px; font-weight: 600; }
+    .sidebar-bottom { margin-top: auto; padding: 15px 10px 0; border-top: 1px solid var(--line); }
+    .local-note { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 8px; height: 8px; background: #d0a143; border-radius: 50%; flex: 0 0 auto; }
+    .status-dot.ok { background: #30a879; box-shadow: 0 0 0 3px #30a8791c; }
+    .main { min-width: 0; padding: 31px clamp(20px, 4vw, 58px) 52px; }
+    .main-inner { max-width: 1120px; margin: 0 auto; }
+    .topline { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 26px; }
+    .eyebrow { color: var(--accent); font-size: 10px; font-weight: 750; letter-spacing: 1.35px; text-transform: uppercase; }
+    .headline { margin: 5px 0 4px; font-size: clamp(23px, 3vw, 31px); line-height: 1.2; letter-spacing: -.85px; }
+    .subhead { margin: 0; color: var(--muted); font-size: 13px; }
+    .api-status { display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font-size: 11px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .stepper { display: flex; align-items: center; gap: 0; margin: 0 0 20px; max-width: 720px; }
+    .step { display: flex; align-items: center; gap: 8px; color: #98a2b3; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .step.current { color: var(--accent-dark); }
+    .step-number { width: 23px; height: 23px; border: 1px solid #dbe0eb; border-radius: 50%; display: grid; place-items: center; font-size: 10px; background: #fff; }
+    .step.current .step-number { color: #fff; background: var(--accent); border-color: var(--accent); }
+    .step-line { height: 1px; flex: 1; min-width: 16px; background: #dfe4ed; margin: 0 12px; }
+    .upload-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(230px, .8fr); gap: 18px; align-items: start; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow); }
+    .upload-panel, .ask-panel, .library-panel { padding: 24px; }
+    .panel-title { margin: 0; font-size: 16px; letter-spacing: -.2px; }
+    .panel-copy { margin: 4px 0 18px; color: var(--muted); font-size: 12px; }
+    .field { display: grid; gap: 6px; margin-bottom: 16px; }
+    .field label { font-size: 12px; font-weight: 680; color: #354159; }
+    .field-hint { font-size: 11px; color: var(--muted); }
+    .field input, .field select, .field textarea { width: 100%; min-height: 41px; padding: 9px 12px; border: 1px solid #d9dfeb; border-radius: 8px; background: #fff; color: var(--ink); outline: none; transition: border .15s, box-shadow .15s; }
+    .field textarea { min-height: 98px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #7480e8; box-shadow: 0 0 0 3px #5968dc1b; }
+    .drop { min-height: 190px; margin: 0 0 15px; border: 1.5px dashed #c5cce0; border-radius: 11px; background: linear-gradient(135deg, #fbfbff, #f8faff); display: grid; place-items: center; text-align: center; cursor: pointer; transition: border .15s, background .15s; }
+    .drop:hover, .drop.drag { border-color: #7180e9; background: #f2f4ff; }
+    .drop-content { padding: 18px; }
+    .drop-icon { width: 40px; height: 40px; margin: 0 auto 10px; border-radius: 12px; background: #eceeff; color: var(--accent); display: grid; place-items: center; font-size: 19px; }
+    .drop strong { display: block; font-size: 13px; }
+    .drop small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .browse-link { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 2px; }
+    .formats { display: flex; justify-content: center; gap: 6px; margin-top: 13px; }
+    .format { padding: 3px 8px; border: 1px solid #e4e7f4; border-radius: 5px; background: #fff; color: #737e94; font-size: 9px; font-weight: 750; letter-spacing: .35px; }
+    .queue { display: grid; gap: 7px; margin: 0 0 13px; }
+    .fileline { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfe; font-size: 11px; }
+    .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-size { color: var(--muted); white-space: nowrap; }
+    .action-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid #edf0f5; }
+    .action-help { font-size: 10px; color: var(--muted); }
+    .btn { min-height: 38px; padding: 8px 14px; border: 1px solid transparent; border-radius: 8px; background: var(--accent); color: white; font-size: 12px; font-weight: 680; cursor: pointer; transition: background .15s, transform .15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn:hover { background: var(--accent-dark); }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .btn.secondary { border-color: var(--line); background: #fff; color: #526078; }
+    .btn.secondary:hover { background: #f6f7fb; }
+    .btn.sm { min-height: 30px; padding: 5px 10px; font-size: 11px; }
+    .btn.danger-soft { border-color: #f3cfd2; background: #fff5f6; color: var(--red); }
+    .btn.danger-soft:hover { background: #ffe9ec; }
+    .btn.recording { background: #d63c46; border-color: #b72b34; animation: pulseMic 1.4s infinite; }
+    @keyframes pulseMic { 0%, 100% { box-shadow: 0 0 0 0 rgba(214, 60, 70, .35); } 50% { box-shadow: 0 0 0 6px rgba(214, 60, 70, 0); } }
+    .guide { padding: 21px; }
+    .guide-icon { width: 31px; height: 31px; margin-bottom: 13px; display: grid; place-items: center; border-radius: 9px; background: #e9f6f4; color: var(--teal); }
+    .guide h3 { margin: 0 0 6px; font-size: 13px; }
+    .guide > p { margin: 0 0 17px; color: var(--muted); font-size: 11px; }
+    .guide-list { display: grid; gap: 14px; }
+    .guide-item { display: grid; grid-template-columns: 23px 1fr; gap: 9px; align-items: start; }
+    .guide-item b { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px; background: #f0f2fb; color: var(--accent-dark); font-size: 10px; }
+    .guide-item strong { display: block; font-size: 11px; }
+    .guide-item span { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .message { display: none; margin-top: 13px; padding: 11px 12px; border-radius: 8px; font-size: 11px; white-space: pre-wrap; }
+    .message.show { display: block; }
+    .message.error { background: var(--red-soft); color: var(--red); border: 1px solid #f2d2d5; }
+    .message.success { background: #edf8f2; color: #216b4b; border: 1px solid #cbead9; }
+    .message.info { background: #f0f3ff; color: #3f509f; border: 1px solid #dce2fb; }
+    .message.warn { background: var(--amber-soft); color: var(--amber); border: 1px solid #f2dfad; }
+
+    /* Ask & Milestone 3 Layout */
+    .ask-layout { max-width: 960px; display: grid; gap: 16px; }
+    .session-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 11px 15px; background: #f8f9fd; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 16px; font-size: 11px; }
+    .session-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: var(--ink); font-size: 10px; font-weight: 600; }
+    .pill.accent { background: var(--accent-soft); border-color: #d6dcfb; color: var(--accent-dark); }
+    .pill.teal { background: #e8f6f4; border-color: #c2e8e2; color: var(--teal); }
+    .pill.warn { background: var(--amber-soft); border-color: #f2dfad; color: var(--amber); }
+
+    /* Voice Input Toolbar */
+    .voice-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fbfcff; margin-bottom: 12px; }
+    .voice-controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .voice-settings { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+    .voice-settings select { min-height: 30px; padding: 4px 8px; border: 1px solid #d9dfeb; border-radius: 6px; background: #fff; color: var(--ink); font-size: 11px; }
+    .voice-toggle { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-size: 11px; color: #4a566d; }
+    .voice-status { font-size: 11px; color: var(--muted); margin: -6px 0 12px; display: none; }
+    .voice-status.show { display: flex; align-items: center; gap: 7px; }
+    .voice-status.error { color: var(--red); }
+    .voice-status.live { color: #b72b34; font-weight: 600; }
+
+    .question-examples { display: flex; gap: 7px; flex-wrap: wrap; margin: 0 0 16px; }
+    .example { padding: 5px 10px; border: 1px solid #e5e8f0; border-radius: 999px; background: #fff; color: #657089; font-size: 10px; cursor: pointer; }
+    .example:hover { border-color: #9ca5ef; color: var(--accent-dark); }
+    .query-controls { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(130px, .65fr) auto; gap: 11px; align-items: end; }
+    .query-controls .field { margin: 0; }
+    .query-controls .btn { min-width: 140px; min-height: 41px; }
+
+    /* Conversation History Thread */
+    .history-panel { margin-top: 16px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfe; overflow: hidden; }
+    .history-panel summary { padding: 10px 14px; font-size: 11px; font-weight: 680; color: #445169; cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: space-between; }
+    .history-list { display: grid; gap: 8px; padding: 0 14px 14px; max-height: 260px; overflow-y: auto; }
+    .history-turn { padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 11px; }
+    .history-turn .q { font-weight: 680; color: var(--ink); margin-bottom: 3px; }
+    .history-turn .a { color: var(--muted); font-size: 11px; }
+
+    /* Clarification Card (M3.1) */
+    .clarification-card { margin-top: 18px; padding: 17px 18px; border: 1px solid #cfd6fb; border-left: 4px solid var(--accent); border-radius: 10px; background: #f6f8ff; }
+    .clarification-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .clarification-title { font-size: 13px; font-weight: 700; color: var(--accent-dark); margin: 0; }
+    .clarification-reason { font-size: 11px; color: var(--muted); margin: 0 0 10px; }
+    .clarification-question { font-size: 13px; font-weight: 600; color: var(--ink); margin: 0 0 12px; }
+    .clarification-options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .option-chip { padding: 7px 12px; border: 1px solid #c7d0fb; border-radius: 8px; background: #fff; color: var(--accent-dark); font-size: 11px; font-weight: 600; cursor: pointer; transition: all .15s; text-align: left; }
+    .option-chip:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .clarification-custom { display: flex; gap: 8px; flex-wrap: wrap; }
+    .clarification-custom input { flex: 1; min-width: 200px; min-height: 36px; padding: 7px 10px; border: 1px solid #cfd6ea; border-radius: 7px; font-size: 12px; }
+
+    /* Answer & TTS Bar */
+    .results { margin-top: 19px; display: grid; gap: 14px; }
+    .agent-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 11px; }
+    .summary-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .confidence-badge { padding: 4px 10px; border-radius: 999px; background: #f0f2f8; color: #66718a; font-weight: 700; text-transform: capitalize; font-size: 11px; }
+    .confidence-badge.high { background: #eaf7ef; color: #21734d; }
+    .confidence-badge.medium { background: #fff6e5; color: #8a6416; }
+    .confidence-badge.low { background: #fff1f1; color: var(--red); }
+    .confidence-badge.none { background: #f2f3f7; color: #69758b; }
+
+    .answer-card { border: 1px solid #d8dffb; border-left: 4px solid var(--accent); border-radius: 10px; background: #f5f7ff; overflow: hidden; }
+    .answer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 15px; border-bottom: 1px solid #e3e8fc; background: #eef1ff; font-size: 11px; font-weight: 680; color: #36437a; }
+    .answer-body { padding: 15px 17px; white-space: pre-wrap; font-size: 13.5px; line-height: 1.65; color: var(--ink); }
+    .cite-link { display: inline-block; padding: 1px 6px; margin: 0 2px; border-radius: 5px; background: #fff; border: 1px solid #c9d2fa; color: var(--accent-dark); font-size: 11px; font-weight: 650; cursor: pointer; text-decoration: none; }
+    .cite-link:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* TTS Controls Bar */
+    .tts-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 9px 15px; border-top: 1px solid #e3e8fc; background: #fafbff; font-size: 11px; }
+    .tts-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tts-settings { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); }
+    .tts-settings select { min-height: 28px; padding: 3px 7px; border: 1px solid #d9dfeb; border-radius: 6px; background: #fff; font-size: 11px; max-width: 190px; }
+    .tts-state { font-size: 10px; color: var(--accent-dark); font-weight: 600; }
+
+    /* Response Transparency Panel (M3.4) */
+    .transparency-panel { border: 1px solid var(--line); border-radius: 11px; background: #fff; overflow: hidden; }
+    .transparency-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; border: 0; background: #f9fafd; cursor: pointer; text-align: left; border-bottom: 1px solid var(--line); }
+    .transparency-toggle:hover { background: #f3f5fb; }
+    .transparency-title-wrap { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .transparency-title { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+    .transparency-sub { font-size: 11px; color: var(--muted); }
+    .transparency-body { padding: 16px; display: grid; gap: 15px; }
+    .transparency-body.collapsed { display: none; }
+    .transparency-banner { padding: 11px 13px; border-radius: 8px; font-size: 11.5px; }
+    .transparency-banner.warn { background: var(--amber-soft); border: 1px solid #f0da9f; color: var(--amber); }
+    .transparency-banner.info { background: #f4f6fc; border: 1px solid var(--line); color: #47546b; }
+    .doc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .doc-chip { display: flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfe; font-size: 11px; }
+    .doc-chip strong { font-size: 11px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 9px; }
+    .meta-box { padding: 9px 11px; border: 1px solid #edf0f6; border-radius: 8px; background: #fafbfe; }
+    .meta-box span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .meta-box strong { font-size: 12px; color: var(--ink); }
+    .chunks-list { display: grid; gap: 10px; }
+    .source-card { padding: 13px 15px; border: 1px solid var(--line); border-radius: 9px; background: #fff; transition: border-color .25s, box-shadow .25s, background .25s; }
+    .source-card.highlighted { border-color: var(--accent); background: #f6f8ff; box-shadow: 0 0 0 3px rgba(77, 93, 221, .16); }
+    .sourcehead { display: flex; justify-content: space-between; align-items: center; gap: 9px; flex-wrap: wrap; font-size: 11.5px; font-weight: 680; margin-bottom: 6px; }
+    .source-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .score-wrap { display: flex; align-items: center; gap: 8px; }
+    .score-bar { width: 64px; height: 6px; border-radius: 999px; background: #e9edf5; overflow: hidden; }
+    .score-fill { height: 100%; background: var(--green); border-radius: 999px; }
+    .score { color: var(--green); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .source-card p { margin: 7px 0; color: #46536a; font-size: 11.5px; white-space: pre-wrap; line-height: 1.55; }
+    .meta { color: #7e899c; font-size: 10px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Analytics & Knowledge Gap Dashboard (M4.1) */
+    .analytics-layout { max-width: 1060px; display: grid; gap: 16px; }
+    .analytics-panel { padding: 24px; }
+    .analytics-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filter-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfe; margin-bottom: 18px; align-items: end; }
+    .filter-bar .field { margin: 0; }
+    .filter-bar label { font-size: 10.5px; }
+    .filter-bar input, .filter-bar select { min-height: 35px; padding: 6px 9px; font-size: 11.5px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 11px; margin-bottom: 18px; }
+    .kpi-card { padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .kpi-card span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 680; }
+    .kpi-card strong { display: block; font-size: 20px; margin-top: 3px; color: var(--ink); letter-spacing: -.4px; }
+    .kpi-card small { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .sub-card { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .sub-card h3 { margin: 0 0 11px; font-size: 13px; color: var(--ink); }
+    .gap-list { display: grid; gap: 10px; }
+    .gap-card { padding: 13px 14px; border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: 9px; background: #fffcf5; }
+    .gap-card.high { border-left-color: var(--red); background: #fff7f7; }
+    .gap-card.low { border-left-color: var(--accent); background: #f8f9ff; }
+    .gap-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .severity-badge { padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .severity-badge.high { background: #fde6e8; color: var(--red); }
+    .severity-badge.medium { background: #fef0cc; color: var(--amber); }
+    .severity-badge.low { background: #e9edff; color: var(--accent-dark); }
+    .bar-list { display: grid; gap: 9px; }
+    .bar-row { display: grid; gap: 4px; font-size: 11px; }
+    .bar-head { display: flex; justify-content: space-between; color: #3d4a62; }
+    .bar-track { height: 7px; border-radius: 999px; background: #eef1f7; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+    .theme-cloud { display: flex; flex-wrap: wrap; gap: 7px; }
+
+    /* Document Library */
+    .library-top { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+    .library-title { margin: 0; font-size: 16px; }
+    .library-copy { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .doc-count { font-size: 11px; color: var(--muted); margin-right: 8px; }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 17px; font-size: 11px; }
+    th, td { text-align: left; padding: 11px 9px; border-bottom: 1px solid #edf0f4; }
+    th { color: #8791a3; font-size: 9px; letter-spacing: .6px; text-transform: uppercase; }
+    td { color: #46536a; }
+    .empty { padding: 28px 12px; text-align: center; color: var(--muted); font-size: 12px; }
+    .empty-mark { display: block; margin: 0 auto 9px; width: 34px; height: 34px; line-height: 34px; border-radius: 10px; background: #f0f2fa; color: #7581a1; font-size: 16px; }
+
+    @media(max-width:850px) {
+      .shell { grid-template-columns: 205px minmax(0, 1fr); }
+      .upload-grid { grid-template-columns: 1fr; }
+      .guide { display: none; }
+      .main { padding: 26px 22px 40px; }
+    }
+    @media(max-width:620px) {
+      .shell { display: block; }
+      .sidebar { min-height: auto; padding: 14px 15px 0; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0 3px 13px; }
+      .nav-label, .sidebar-bottom { display: none; }
+      .nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 -3px; overflow: visible; }
+      .nav button { width: 100%; min-width: 0; min-height: 49px; justify-content: center; gap: 5px; padding: 6px 4px; white-space: normal; font-size: 10px; line-height: 1.2; }
+      .nav-icon { width: 16px; flex: 0 0 16px; font-size: 13px; }
+      .nav-step { display: none; }
+      .main { padding: 22px 15px 35px; }
+      .topline { align-items: flex-start; flex-direction: column; margin-bottom: 20px; gap: 10px; }
+      .headline { font-size: 24px; }
+      .upload-panel, .ask-panel, .library-panel { padding: 17px; }
+      .query-controls { grid-template-columns: 1fr 1fr; }
+      .query-controls .field:first-child { grid-column: 1/-1; }
+      .query-controls .btn { width: 100%; grid-column: 1/-1; }
+      .action-row { align-items: flex-start; flex-direction: column; }
+      .action-row .btn { width: 100%; }
+      .library-top { align-items: flex-start; flex-direction: column; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">✳</div>
+        <div><strong>Knowledge Assistant</strong><small>Multi-Agent RAG · M4</small></div>
+      </div>
+      <p class="nav-label">Workspace</p>
+      <nav class="nav" aria-label="Workspace">
+        <button class="active" type="button" data-view="upload"><span class="nav-icon" aria-hidden="true">↥</span><span>Add documents</span><span class="nav-step">01</span></button>
+        <button type="button" data-view="ask"><span class="nav-icon" aria-hidden="true">⌕</span><span>Ask a question</span><span class="nav-step">02</span></button>
+        <button type="button" data-view="library"><span class="nav-icon" aria-hidden="true">▤</span><span>Document library</span><span class="nav-step">03</span></button>
+        <button type="button" data-view="analytics"><span class="nav-icon" aria-hidden="true">◔</span><span>Analytics & gaps</span><span class="nav-step">04</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="local-note"><span id="healthDot" class="status-dot"></span><span id="sidebarStatus">Connecting to local API…</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="main-inner">
+        <header class="topline">
+          <div>
+            <div class="eyebrow">Your knowledge workspace</div>
+            <h1 class="headline">Find answers in your documents</h1>
+            <p class="subhead">Ask by text or voice with multi-turn memory, smart clarification, and full source transparency.</p>
+          </div>
+          <div class="api-status"><span id="topHealthDot" class="status-dot"></span><span id="health">Checking connection…</span></div>
+        </header>
+
+        <!-- View 1: Upload -->
+        <section id="upload" class="view active" aria-labelledby="uploadTitle">
+          <div class="stepper" aria-label="Three steps: add documents, ask a question, review sources">
+            <div class="step current"><span class="step-number">1</span><span>Add files</span></div>
+            <div class="step-line"></div>
+            <div class="step"><span class="step-number">2</span><span>Ask</span></div>
+            <div class="step-line"></div>
+            <div class="step"><span class="step-number">3</span><span>Review sources</span></div>
+          </div>
+          <div class="upload-grid">
+            <div class="panel upload-panel">
+              <h2 class="panel-title" id="uploadTitle">Add documents to your knowledge base</h2>
+              <p class="panel-copy">Choose a subject for these files, then select or drop them below.</p>
+              <div class="field">
+                <label for="domain">1. Choose a domain</label>
+                <input id="domain" placeholder="For example: Education or Business" maxlength="60" aria-describedby="domainHint">
+                <span class="field-hint" id="domainHint">A domain keeps related documents together and helps you filter search results.</span>
+              </div>
+              <label id="drop" class="drop" for="files">
+                <div class="drop-content">
+                  <div class="drop-icon" aria-hidden="true">↑</div>
+                  <strong>2. Choose files <span class="browse-link">or drop them here</span></strong>
+                  <small>PDF, Word, text, or CSV · up to 15 MB per file</small>
+                  <div class="formats" aria-label="Supported file formats">
+                    <span class="format">PDF</span><span class="format">DOCX</span><span class="format">TXT</span><span class="format">CSV</span>
+                  </div>
+                </div>
+              </label>
+              <input id="files" type="file" hidden multiple accept=".pdf,.docx,.txt,.csv" aria-label="Choose PDF, DOCX, TXT or CSV files">
+              <div id="queue" class="queue" aria-live="polite"></div>
+              <div class="action-row">
+                <span class="action-help">Files are processed and indexed in this workspace.</span>
+                <button id="uploadBtn" class="btn" type="button" disabled>3. Index documents</button>
+              </div>
+              <div id="uploadMsg" class="message" aria-live="polite" role="status"></div>
+            </div>
+            <aside class="panel guide">
+              <div class="guide-icon" aria-hidden="true">✦</div>
+              <h3>How to get started</h3>
+              <p>Three quick steps to make your files searchable.</p>
+              <div class="guide-list">
+                <div class="guide-item"><b>1</b><div><strong>Group by topic</strong><span>Use a clear domain such as “Education” or “Business”.</span></div></div>
+                <div class="guide-item"><b>2</b><div><strong>Add your files</strong><span>Select one or more PDF, DOCX, TXT, or CSV files.</span></div></div>
+                <div class="guide-item"><b>3</b><div><strong>Ask naturally</strong><span>Ask follow-ups or speak queries using Voice Input.</span></div></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- View 2: Ask / Multi-turn Conversation + Voice + Transparency -->
+        <section id="ask" class="view" aria-labelledby="askTitle">
+          <div class="ask-layout">
+            <div class="panel ask-panel">
+              <h2 class="panel-title" id="askTitle">Ask about your documents</h2>
+              <p class="panel-copy">Maintains multi-turn memory, clarifies ambiguous queries, supports voice interaction, and exposes retrieved evidence.</p>
+
+              <!-- M3.2 Session & Conversation Memory Status Bar -->
+              <div class="session-bar" aria-label="Conversation session status">
+                <div class="session-meta">
+                  <span class="pill accent" id="sessionTurnsBadge">Memory: 0 turns</span>
+                  <span class="pill" id="sessionDomainBadge">Domain: Auto</span>
+                  <span class="pill teal" id="sessionTopicBadge" style="display:none"></span>
+                </div>
+                <button id="newSessionBtn" class="btn secondary sm" type="button" title="Start a fresh conversation and clear memory">New conversation</button>
+              </div>
+
+              <form id="queryForm">
+                <!-- M3.3 Voice Input Controls -->
+                <div class="voice-toolbar" role="region" aria-label="Voice input controls">
+                  <div class="voice-controls">
+                    <button id="voiceStartBtn" class="btn secondary sm" type="button">🎙 Start voice</button>
+                    <button id="voiceStopBtn" class="btn secondary sm" type="button" disabled>■ Stop</button>
+                    <button id="voiceRestartBtn" class="btn secondary sm" type="button" disabled>↻ Restart</button>
+                  </div>
+                  <div class="voice-settings">
+                    <label for="voiceLang">Lang:</label>
+                    <select id="voiceLang" aria-label="Speech recognition language">
+                      <option value="en-US" selected>English (US)</option>
+                      <option value="en-GB">English (UK)</option>
+                      <option value="en-IN">English (India)</option>
+                      <option value="es-ES">Spanish</option>
+                      <option value="fr-FR">French</option>
+                      <option value="de-DE">German</option>
+                    </select>
+                    <label class="voice-toggle" title="Automatically submit after voice transcription completes">
+                      <input type="checkbox" id="voiceAutoSubmit"> Auto-search
+                    </label>
+                    <label class="voice-toggle" title="Automatically read generated answers aloud">
+                      <input type="checkbox" id="ttsAutoRead"> Auto-read answer
+                    </label>
+                  </div>
+                </div>
+                <div id="voiceStatus" class="voice-status" aria-live="polite" role="status"></div>
+
+                <div class="field">
+                  <label for="question">What would you like to know? <span class="field-hint">(Type or speak your question; edit recognized speech anytime before searching)</span></label>
+                  <textarea id="question" minlength="1" placeholder="Type or speak a question about your indexed documents…" required></textarea>
+                </div>
+
+                <div class="question-examples" aria-label="Example questions">
+                  <button class="example" type="button" data-example="What is the minimum attendance requirement?">Attendance requirement</button>
+                  <button class="example" type="button" data-example="What about medical exceptions?">Follow-up: medical exceptions</button>
+                  <button class="example" type="button" data-example="How do patients request prescription refills?">Healthcare: prescription refills</button>
+                  <button class="example" type="button" data-example="What is the policy?">Ambiguous: policy</button>
+                  <button class="example" type="button" data-example="Compare annual leave with purchase approvals.">Compare two policies</button>
+                </div>
+
+                <div class="query-controls">
+                  <div class="field">
+                    <label for="filterDomain">Search within</label>
+                    <select id="filterDomain"><option value="">All domains (or active context)</option></select>
+                  </div>
+                  <div class="field">
+                    <label for="topK">Sources to show</label>
+                    <select id="topK">
+                      <option value="3">3 sources</option>
+                      <option value="5" selected>5 sources</option>
+                      <option value="10">10 sources</option>
+                    </select>
+                  </div>
+                  <button id="queryBtn" class="btn" type="submit">Search documents</button>
+                </div>
+              </form>
+
+              <div id="queryMsg" class="message" aria-live="polite" role="status"></div>
+
+              <!-- M3.1 Clarification Container -->
+              <div id="clarificationBox"></div>
+
+              <!-- M3.3 + M3.4 Results + Answer + TTS + Response Transparency Panel -->
+              <div id="results" class="results" aria-live="polite"></div>
+
+              <!-- M3.2 Multi-turn History Thread -->
+              <details id="historyPanel" class="history-panel" style="display:none">
+                <summary>
+                  <span>Conversation history (<span id="historyCount">0</span> turns)</span>
+                  <span class="field-hint">Click to expand/collapse</span>
+                </summary>
+                <div id="historyList" class="history-list"></div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: Document Library -->
+        <section id="library" class="view" aria-labelledby="libraryTitle">
+          <div class="panel library-panel">
+            <div class="library-top">
+              <div>
+                <h2 class="library-title" id="libraryTitle">Your document library</h2>
+                <p class="library-copy">Files here are ready to use in your questions.</p>
+              </div>
+              <div class="row">
+                <span id="docSummary" class="doc-count"></span>
+                <button id="refreshBtn" class="btn secondary sm" type="button">Refresh list</button>
+              </div>
+            </div>
+            <div id="docList" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- View 4: Query Analytics & Knowledge Gap Detection (M4.1) -->
+        <section id="analytics" class="view" aria-labelledby="analyticsTitle">
+          <div class="analytics-layout">
+            <div class="panel analytics-panel">
+              <div class="analytics-top">
+                <div>
+                  <h2 class="panel-title" id="analyticsTitle">Query Analytics & Knowledge Gap Detection</h2>
+                  <p class="panel-copy" style="margin-bottom:0">Monitors query volume, confidence trends, clarification frequency, and repeated unanswered themes separately from ChromaDB.</p>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button id="analyticsRefreshBtn" class="btn secondary sm" type="button">Refresh analytics</button>
+                  <button id="analyticsResetBtn" class="btn danger-soft sm" type="button">Clear log</button>
+                </div>
+              </div>
+
+              <div class="filter-bar" role="region" aria-label="Analytics filters">
+                <div class="field">
+                  <label for="anDomain">Domain</label>
+                  <select id="anDomain"><option value="">All domains</option></select>
+                </div>
+                <div class="field">
+                  <label for="anQueryType">Query Type</label>
+                  <select id="anQueryType">
+                    <option value="">All types</option>
+                    <option value="factual">Factual</option>
+                    <option value="procedural">Procedural</option>
+                    <option value="comparative">Comparative</option>
+                    <option value="ambiguous">Ambiguous</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="anConfidence">Confidence</label>
+                  <select id="anConfidence">
+                    <option value="">All levels</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                    <option value="none">None</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="anStatus">Status</label>
+                  <select id="anStatus">
+                    <option value="">All statuses</option>
+                    <option value="answered">Answered</option>
+                    <option value="unanswered">Unanswered</option>
+                    <option value="low_confidence">Low confidence</option>
+                    <option value="needs_clarification">Needs clarification</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="anStartDate">From date</label>
+                  <input id="anStartDate" type="date">
+                </div>
+                <div class="field">
+                  <label for="anEndDate">To date</label>
+                  <input id="anEndDate" type="date">
+                </div>
+                <div class="field">
+                  <label for="anGroupBy">Group by</label>
+                  <select id="anGroupBy">
+                    <option value="domain" selected>Domain</option>
+                    <option value="query_type">Query type</option>
+                    <option value="confidence_level">Confidence level</option>
+                    <option value="status">Resolution status</option>
+                    <option value="date">Date</option>
+                  </select>
+                </div>
+                <button id="anApplyBtn" class="btn sm" type="button">Apply filters</button>
+              </div>
+
+              <div id="analyticsMsg" class="message" aria-live="polite"></div>
+              <div id="analyticsKpis" class="kpi-grid"></div>
+
+              <div class="sub-card" style="margin-bottom:16px">
+                <h3>Detected Knowledge Gaps (Unanswered & Low-Confidence Clusters)</h3>
+                <div id="analyticsGaps" class="gap-list"></div>
+              </div>
+
+              <div class="analytics-grid">
+                <div class="sub-card">
+                  <h3 id="groupedHeading">Breakdown by Domain</h3>
+                  <div id="analyticsGrouped" class="bar-list"></div>
+                </div>
+                <div class="sub-card">
+                  <h3>Confidence & Relevance Trends</h3>
+                  <div id="analyticsTrends" class="bar-list"></div>
+                </div>
+              </div>
+
+              <div class="analytics-grid">
+                <div class="sub-card">
+                  <h3>Top Recurring Query Themes</h3>
+                  <div id="analyticsThemes" class="theme-cloud"></div>
+                </div>
+                <div class="sub-card">
+                  <h3>Most Referenced Documents</h3>
+                  <div id="analyticsDocs" class="bar-list"></div>
+                </div>
+              </div>
+
+              <div class="sub-card">
+                <h3>Recent Query Activity</h3>
+                <div id="analyticsEvents" class="table-wrap"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    const valid = ['pdf', 'docx', 'txt', 'csv'];
+    let chosen = [];
+    let sessionId = null;
+    let conversationTurns = [];
+    let latestAnswerText = '';
+
+    function show(el, text, type) {
+      el.textContent = text;
+      el.className = `message show ${type}`;
+    }
+
+    function esc(value) {
+      return String(value ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    // Navigation
+    document.querySelectorAll('.nav button').forEach(button => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.nav button, .view').forEach(item => item.classList.remove('active'));
+        button.classList.add('active');
+        $('#' + button.dataset.view).classList.add('active');
+        if (button.dataset.view === 'library') loadDocs();
+        if (button.dataset.view === 'analytics') loadAnalytics();
+      });
+    });
+
+    // File Upload Logic (M1)
+    function pick(files) {
+      const list = [...files];
+      const unsupported = list.filter(f => !valid.includes(f.name.split('.').pop().toLowerCase()));
+      chosen = list.filter(f => valid.includes(f.name.split('.').pop().toLowerCase()));
+      $('#queue').innerHTML = chosen.map(f =>
+        `<div class="fileline"><span class="file-name">📄 ${esc(f.name)}</span><span class="file-size">${(f.size / 1048576).toFixed(2)} MB</span></div>`
+      ).join('');
+      $('#uploadBtn').disabled = !chosen.length;
+      if (unsupported.length) show($('#uploadMsg'), `Unsupported file type: ${unsupported.map(f => f.name).join(', ')}`, 'error');
+      else $('#uploadMsg').className = 'message';
+    }
+    $('#files').addEventListener('change', e => pick(e.target.files));
+    const drop = $('#drop');
+    drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
+    drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('drag'); pick(e.dataTransfer.files); });
+
+    $('#uploadBtn').addEventListener('click', async () => {
+      const domain = $('#domain').value.trim();
+      if (!domain) return show($('#uploadMsg'), 'Add a domain first, such as Education or Business.', 'error');
+      if (chosen.some(file => file.size > 15 * 1048576)) return show($('#uploadMsg'), 'Each file must be 15 MB or smaller. Remove larger files and try again.', 'error');
+      const button = $('#uploadBtn');
+      button.disabled = true;
+      button.textContent = 'Indexing files…';
+      const outcomes = [];
+      for (const file of chosen) {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('domain', domain);
+        try {
+          const response = await fetch('/documents/upload', { method: 'POST', body: form });
+          const data = await response.json();
+          if (!response.ok) throw Error(data.detail || 'Upload failed');
+          outcomes.push(`✓ ${data.filename}: ${data.chunks_indexed} passages indexed`);
+        } catch (error) {
+          outcomes.push(`✕ ${file.name}: ${error.message}`);
+        }
+      }
+      show($('#uploadMsg'), outcomes.join('\n'), outcomes.some(item => item.startsWith('✕')) ? 'error' : 'success');
+      button.textContent = '3. Index documents';
+      button.disabled = false;
+      await health();
+      await loadDocs();
+    });
+
+    document.querySelectorAll('[data-example]').forEach(button => {
+      button.addEventListener('click', () => {
+        $('#question').value = button.dataset.example;
+        $('#question').focus();
+      });
+    });
+
+    // =========================================================================
+    // M3.2 Session & Memory Helpers
+    // =========================================================================
+    async function ensureSession() {
+      if (sessionId) return sessionId;
+      try {
+        const res = await fetch('/sessions', { method: 'POST' });
+        if (res.ok) {
+          const data = await res.json();
+          sessionId = data.session_id;
+        }
+      } catch {}
+      return sessionId;
+    }
+
+    function updateSessionUI(memory) {
+      const turnsCount = memory?.turns_count ?? conversationTurns.length;
+      $('#sessionTurnsBadge').textContent = `Memory: ${turnsCount} ${turnsCount === 1 ? 'turn' : 'turns'}`;
+      $('#sessionDomainBadge').textContent = `Domain: ${memory?.active_domain ? memory.active_domain : 'Auto'}`;
+      if (memory?.active_topic) {
+        $('#sessionTopicBadge').style.display = 'inline-flex';
+        $('#sessionTopicBadge').textContent = `Topic: ${memory.active_topic}`;
+      } else {
+        $('#sessionTopicBadge').style.display = 'none';
+      }
+    }
+
+    function renderHistory() {
+      const panel = $('#historyPanel');
+      if (!conversationTurns.length) {
+        panel.style.display = 'none';
+        return;
+      }
+      panel.style.display = 'block';
+      $('#historyCount').textContent = conversationTurns.length;
+      $('#historyList').innerHTML = conversationTurns.map((t, idx) => `
+        <div class="history-turn">
+          <div class="q">Turn ${idx + 1}: ${esc(t.user)}${t.resolved && t.resolved !== t.user ? ` <span class="pill accent">Resolved: ${esc(t.resolved)}</span>` : ''}</div>
+          <div class="a">${esc(t.answer)}</div>
+        </div>
+      `).join('');
+    }
+
+    $('#newSessionBtn').addEventListener('click', async () => {
+      stopSpeaking();
+      if (sessionId) {
+        try { await fetch(`/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' }); } catch {}
+      }
+      sessionId = null;
+      conversationTurns = [];
+      $('#clarificationBox').innerHTML = '';
+      $('#results').innerHTML = '';
+      $('#queryMsg').className = 'message';
+      updateSessionUI(null);
+      renderHistory();
+      await ensureSession();
+      show($('#queryMsg'), 'Started a new conversation session. Previous memory cleared.', 'info');
+    });
+
+    // =========================================================================
+    // M3.3 Voice Input (SpeechRecognition) & Text-to-Speech (speechSynthesis)
+    // =========================================================================
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+    let shouldRestartAfterStop = false;
+    let baseTextBeforeSpeech = '';
+
+    function setVoiceStatus(text, mode = '') {
+      const el = $('#voiceStatus');
+      if (!text) {
+        el.className = 'voice-status';
+        el.textContent = '';
+        return;
+      }
+      el.textContent = text;
+      el.className = `voice-status show ${mode}`;
+    }
+
+    function updateVoiceButtons(listening) {
+      isListening = listening;
+      const startBtn = $('#voiceStartBtn');
+      const stopBtn = $('#voiceStopBtn');
+      const restartBtn = $('#voiceRestartBtn');
+      if (listening) {
+        startBtn.classList.add('recording');
+        startBtn.textContent = '● Listening…';
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        restartBtn.disabled = false;
+      } else {
+        startBtn.classList.remove('recording');
+        startBtn.textContent = '🎙 Start voice';
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        restartBtn.disabled = !SpeechRec;
+      }
+    }
+
+    if (!SpeechRec) {
+      $('#voiceStartBtn').disabled = true;
+      $('#voiceRestartBtn').disabled = true;
+      setVoiceStatus('Voice input (Web Speech API SpeechRecognition) is not supported in this browser. Try Chrome or Edge, or type your question below.', 'error');
+    }
+
+    function initAndStartRecognition(clearExisting = false) {
+      if (!SpeechRec) {
+        setVoiceStatus('Speech recognition is unsupported in this browser.', 'error');
+        return;
+      }
+      if (recognition) {
+        try { recognition.abort(); } catch {}
+      }
+      if (clearExisting) $('#question').value = '';
+      baseTextBeforeSpeech = $('#question').value.trim();
+
+      recognition = new SpeechRec();
+      recognition.lang = $('#voiceLang').value || 'en-US';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.maxAlternatives = 1;
+
+      let finalTranscript = '';
+      let lastConfidence = null;
+
+      recognition.onstart = () => {
+        updateVoiceButtons(true);
+        setVoiceStatus(`Listening (${recognition.lang})… Speak your question clearly.`, 'live');
+      };
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        finalTranscript = '';
+        for (let i = 0; i < event.results.length; i++) {
+          const alt = event.results[i][0];
+          const piece = alt.transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += piece + ' ';
+            if (typeof alt.confidence === 'number' && alt.confidence > 0) {
+              lastConfidence = alt.confidence;
+            }
+          } else {
+            interim += piece;
+          }
+        }
+        const combined = [baseTextBeforeSpeech, (finalTranscript + interim).trim()].filter(Boolean).join(' ');
+        $('#question').value = combined;
+        if (interim) {
+          setVoiceStatus(`Transcribing: "${interim.trim()}"`, 'live');
+        }
+      };
+
+      recognition.onerror = (event) => {
+        const errMap = {
+          'not-allowed': 'Microphone permission was denied. Please allow microphone access in browser settings.',
+          'service-not-allowed': 'Speech recognition service is blocked by browser or OS permissions.',
+          'audio-capture': 'No microphone was detected. Check your audio input device.',
+          'no-speech': 'No speech was detected. Try speaking closer to the microphone and click Restart.',
+          'network': 'Speech recognition requires network connectivity in this browser.',
+          'aborted': 'Voice capture stopped.',
+        };
+        const msg = errMap[event.error] || `Voice recognition error: ${event.error}`;
+        updateVoiceButtons(false);
+        setVoiceStatus(msg, event.error === 'aborted' ? '' : 'error');
+      };
+
+      recognition.onend = () => {
+        updateVoiceButtons(false);
+        if (shouldRestartAfterStop) {
+          shouldRestartAfterStop = false;
+          initAndStartRecognition(true);
+          return;
+        }
+        const text = $('#question').value.trim();
+        if (finalTranscript.trim()) {
+          const confNote = lastConfidence !== null ? ` (recognition confidence: ${Math.round(lastConfidence * 100)}%)` : '';
+          setVoiceStatus(`Speech transcribed above${confNote}. Review/edit if needed, or search.`, '');
+          if ($('#voiceAutoSubmit').checked && text.length >= 2) {
+            runQuery(text);
+          }
+        } else if (!$('#voiceStatus').classList.contains('error')) {
+          setVoiceStatus('Voice input finished. Edit text or click Start voice to try again.', '');
+        }
+      };
+
+      try {
+        // Interrupt TTS if currently reading aloud so mic doesn't pick it up
+        stopSpeaking();
+        recognition.start();
+      } catch (err) {
+        updateVoiceButtons(false);
+        setVoiceStatus(`Could not start voice recognition: ${err.message}`, 'error');
+      }
+    }
+
+    $('#voiceStartBtn').addEventListener('click', () => initAndStartRecognition(false));
+    $('#voiceStopBtn').addEventListener('click', () => {
+      shouldRestartAfterStop = false;
+      if (recognition && isListening) recognition.stop();
+    });
+    $('#voiceRestartBtn').addEventListener('click', () => {
+      if (isListening && recognition) {
+        shouldRestartAfterStop = true;
+        recognition.stop();
+      } else {
+        initAndStartRecognition(true);
+      }
+    });
+
+    // Text-to-Speech (speechSynthesis)
+    const synth = window.speechSynthesis || null;
+    let availableVoices = [];
+    let currentUtterance = null;
+    let ttsState = 'idle'; // idle | speaking | paused
+
+    function loadVoices() {
+      if (!synth) return;
+      availableVoices = synth.getVoices() || [];
+      const voiceSelect = $('#ttsVoiceSelect');
+      if (!voiceSelect) return;
+      const selected = voiceSelect.value;
+      const langPrefix = ($('#voiceLang')?.value || 'en').split('-')[0];
+      const sorted = [...availableVoices].sort((a, b) => {
+        const aMatch = a.lang.startsWith(langPrefix) ? 0 : 1;
+        const bMatch = b.lang.startsWith(langPrefix) ? 0 : 1;
+        return aMatch - bMatch || a.name.localeCompare(b.name);
+      });
+      voiceSelect.innerHTML = sorted.length
+        ? sorted.map((v, idx) => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('')
+        : '<option value="">Default browser voice</option>';
+      if (selected && [...voiceSelect.options].some(o => o.value === selected)) {
+        voiceSelect.value = selected;
+      }
+    }
+
+    if (synth && typeof synth.onvoiceschanged !== 'undefined') {
+      synth.onvoiceschanged = loadVoices;
+    }
+
+    function cleanTextForSpeech(text) {
+      // Remove bracketed citation tags like [education_policy.txt, passage 1] for cleaner speech output
+      return String(text || '').replace(/\[[^\[\]]+?,\s*passage\s+\d+\]/gi, '').replace(/\s{2,}/g, ' ').trim();
+    }
+
+    function updateTtsUI() {
+      const startBtn = $('#ttsStartBtn');
+      const pauseBtn = $('#ttsPauseBtn');
+      const resumeBtn = $('#ttsResumeBtn');
+      const stopBtn = $('#ttsStopBtn');
+      const stateLabel = $('#ttsStateLabel');
+      if (!startBtn) return;
+
+      if (!synth) {
+        startBtn.disabled = true;
+        pauseBtn.disabled = true;
+        resumeBtn.disabled = true;
+        stopBtn.disabled = true;
+        if (stateLabel) stateLabel.textContent = 'TTS unsupported in this browser';
+        return;
+      }
+
+      startBtn.disabled = !latestAnswerText || ttsState === 'speaking';
+      pauseBtn.disabled = ttsState !== 'speaking';
+      resumeBtn.disabled = ttsState !== 'paused';
+      stopBtn.disabled = ttsState === 'idle';
+      if (stateLabel) {
+        stateLabel.textContent = ttsState === 'speaking' ? '🔊 Reading aloud…'
+          : ttsState === 'paused' ? '⏸ Paused'
+          : 'Ready to read aloud';
+      }
+    }
+
+    function splitSpeechChunks(text, maxLen = 180) {
+      const sentences = String(text || '').split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+      const chunks = [];
+      let current = '';
+      for (const s of sentences) {
+        if ((current + ' ' + s).trim().length <= maxLen) {
+          current = (current + ' ' + s).trim();
+        } else {
+          if (current) chunks.push(current);
+          current = s;
+        }
+      }
+      if (current) chunks.push(current);
+      return chunks.length ? chunks : [text];
+    }
+
+    let speechQueue = [];
+    let speechQueueId = 0;
+
+    function speakText(rawText) {
+      if (!synth) return;
+      stopSpeaking();
+      const spoken = cleanTextForSpeech(rawText);
+      if (!spoken) return;
+
+      speechQueue = splitSpeechChunks(spoken);
+      const myQueueId = ++speechQueueId;
+
+      const speakNext = () => {
+        if (myQueueId !== speechQueueId || !speechQueue.length) {
+          ttsState = 'idle';
+          currentUtterance = null;
+          updateTtsUI();
+          return;
+        }
+        const chunk = speechQueue.shift();
+        const utt = new SpeechSynthesisUtterance(chunk);
+        currentUtterance = utt;
+        const voiceName = $('#ttsVoiceSelect')?.value;
+        const chosenVoice = availableVoices.find(v => v.name === voiceName);
+        if (chosenVoice) {
+          utt.voice = chosenVoice;
+          utt.lang = chosenVoice.lang;
+        } else {
+          utt.lang = $('#voiceLang')?.value || 'en-US';
+        }
+        utt.rate = Number($('#ttsRateSelect')?.value || 1);
+        utt.onstart = () => { if (myQueueId === speechQueueId) { ttsState = 'speaking'; updateTtsUI(); } };
+        utt.onpause = () => { if (myQueueId === speechQueueId) { ttsState = 'paused'; updateTtsUI(); } };
+        utt.onresume = () => { if (myQueueId === speechQueueId) { ttsState = 'speaking'; updateTtsUI(); } };
+        utt.onend = () => { if (myQueueId === speechQueueId) speakNext(); };
+        utt.onerror = () => { if (myQueueId === speechQueueId) { ttsState = 'idle'; updateTtsUI(); } };
+        synth.speak(utt);
+      };
+
+      ttsState = 'speaking';
+      updateTtsUI();
+      speakNext();
+    }
+
+    function pauseSpeaking() {
+      if (synth && synth.speaking && !synth.paused) {
+        synth.pause();
+        ttsState = 'paused';
+        updateTtsUI();
+      }
+    }
+
+    function resumeSpeaking() {
+      if (synth && synth.paused) {
+        synth.resume();
+        ttsState = 'speaking';
+        updateTtsUI();
+      }
+    }
+
+    function stopSpeaking() {
+      speechQueueId++;
+      speechQueue = [];
+      if (synth) {
+        synth.cancel();
+      }
+      ttsState = 'idle';
+      currentUtterance = null;
+      updateTtsUI();
+    }
+
+    // =========================================================================
+    // M3.1 + M3.4 Query Execution & Rendering
+    // =========================================================================
+    function formatAnswerWithLinkedCitations(answerText, citationMap) {
+      const escaped = esc(answerText);
+      return escaped.replace(/\[([^\[\]]+?,\s*passage\s+\d+)\]/gi, (match) => {
+        const meta = citationMap?.[match];
+        const targetId = meta?.chunk_id ? `chunk-${esc(meta.chunk_id)}` : '';
+        if (targetId) {
+          return `<button type="button" class="cite-link" data-jump="${targetId}" title="Inspect source chunk">${match}</button>`;
+        }
+        return `<span class="cite-link">${match}</span>`;
+      });
+    }
+
+    function renderClarification(data) {
+      const clar = data.clarification || {};
+      const options = clar.suggested_options || [];
+      const multiPart = clar.multi_part;
+      let multiHtml = '';
+      if (multiPart && multiPart.is_multi_part && Array.isArray(multiPart.sub_queries)) {
+        multiHtml = `<div class="field-hint" style="margin-bottom:10px">Detected ${multiPart.count} sub-questions: ${multiPart.sub_queries.map(sq => `<span class="pill">${esc(sq)}</span>`).join(' ')}</div>`;
+      }
+
+      $('#clarificationBox').innerHTML = `
+        <div class="clarification-card" role="region" aria-label="Clarification needed">
+          <div class="clarification-header">
+            <h3 class="clarification-title">Clarification needed</h3>
+            <span class="pill warn">${esc((clar.clarification_type || 'ambiguous').replace(/_/g, ' '))}</span>
+          </div>
+          ${clar.reason ? `<p class="clarification-reason">${esc(clar.reason)}</p>` : ''}
+          ${multiHtml}
+          <p class="clarification-question">${esc(clar.follow_up_question || data.answer)}</p>
+          ${options.length ? `<div class="clarification-options">${options.map(opt => `<button type="button" class="option-chip" data-clarify="${esc(opt)}">${esc(opt)}</button>`).join('')}</div>` : ''}
+          <div class="clarification-custom">
+            <input id="customClarifyInput" type="text" placeholder="Or type a specific clarification…" aria-label="Custom clarification response">
+            <button id="customClarifyBtn" type="button" class="btn sm">Refine & Search</button>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll('[data-clarify]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const choice = btn.dataset.clarify;
+          runQuery(choice, choice);
+        });
+      });
+      $('#customClarifyBtn').addEventListener('click', () => {
+        const val = $('#customClarifyInput').value.trim();
+        if (val) runQuery(val, val);
+      });
+      $('#customClarifyInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const val = $('#customClarifyInput').value.trim();
+          if (val) runQuery(val, val);
+        }
+      });
+
+      latestAnswerText = clar.follow_up_question || data.answer || '';
+      if ($('#ttsAutoRead').checked && latestAnswerText) {
+        speakText(latestAnswerText);
+      }
+    }
+
+    function renderResponseAndTransparency(data) {
+      const confidence = data.confidence || { label: 'none', score: 0, explanation: '' };
+      const queryType = data.query_analysis?.query_type || 'unknown';
+      const sources = data.sources || [];
+      const transparency = data.transparency || {};
+      const citationMap = transparency.citation_map || {};
+      const usedDocs = transparency.used_documents || [];
+      const stages = data.stages || [];
+      const memory = data.memory || {};
+      const isLowOrNone = transparency.low_confidence || confidence.label === 'low' || confidence.label === 'none';
+
+      latestAnswerText = data.answer || '';
+
+      const resolutionBadges = [
+        `<span>Query type: <b>${esc(queryType)}</b></span>`,
+        data.resolved_query && data.resolved_query !== $('#question').value.trim()
+          ? `<span class="pill accent">Resolved: ${esc(data.resolved_query)}</span>`
+          : '',
+        memory.context_used ? `<span class="pill teal">Used memory context</span>` : '',
+      ].filter(Boolean).join('');
+
+      const answerHtml = formatAnswerWithLinkedCitations(data.answer || 'No response generated.', citationMap);
+
+      const lowConfBanner = isLowOrNone
+        ? `<div class="transparency-banner warn">
+             <strong>${sources.length ? 'Low-confidence response notice' : 'Insufficient supporting evidence'}:</strong>
+             ${sources.length
+               ? `Retrieved passages scored near the relevance threshold (${Number(transparency.threshold ?? 0).toFixed(2)}). Inspect the source passages below to verify details.`
+               : `Evaluated ${Number(transparency.candidate_count || 0)} candidate chunks against relevance threshold ${Number(transparency.threshold ?? 0).toFixed(2)}; ${Number(transparency.filtered_count || 0)} weak matches were filtered out to prevent unsupported claims.`}
+           </div>`
+        : `<div class="transparency-banner info">
+             Answer is grounded in <strong>${sources.length}</strong> retrieved ${sources.length === 1 ? 'passage' : 'passages'} across <strong>${usedDocs.length}</strong> ${usedDocs.length === 1 ? 'document' : 'documents'}. Click any citation tag in the answer to jump directly to its source passage.
+           </div>`;
+
+      const docsHtml = usedDocs.length
+        ? `<div>
+             <div class="results-heading" style="margin:0 0 8px">Source documents used</div>
+             <div class="doc-chips">
+               ${usedDocs.map(doc => `
+                 <div class="doc-chip">
+                   <span>📄</span>
+                   <div>
+                     <strong>${esc(doc.filename)}</strong>
+                     <div class="field-hint">${esc(doc.domain || 'general')} · ${doc.chunks_used} ${doc.chunks_used === 1 ? 'chunk' : 'chunks'} · top ${Math.round((doc.top_relevance_score || 0) * 100)}%</div>
+                   </div>
+                 </div>
+               `).join('')}
+             </div>
+           </div>`
+        : '';
+
+      const metaGridHtml = `
+        <div class="meta-grid">
+          <div class="meta-box"><span>Confidence</span><strong>${esc(confidence.label)} (${Number(confidence.score || 0).toFixed(2)})</strong></div>
+          <div class="meta-box"><span>Relevance Threshold</span><strong>${transparency.threshold != null ? Number(transparency.threshold).toFixed(2) : 'N/A'}</strong></div>
+          <div class="meta-box"><span>Candidates / Filtered</span><strong>${Number(transparency.candidate_count || 0)} / ${Number(transparency.filtered_count || 0)}</strong></div>
+          <div class="meta-box"><span>Pipeline Duration</span><strong>${Number(data.total_duration_ms || 0).toFixed(1)} ms</strong></div>
+        </div>
+      `;
+
+      const locationStr = s => [
+        s.page_number ? `Page ${esc(s.page_number)}` : '',
+        s.section ? `Section: ${esc(s.section)}` : ''
+      ].filter(Boolean).join(' · ');
+
+      const chunksHtml = sources.length
+        ? `<div>
+             <div class="results-heading" style="margin:0 0 8px">Retrieved document chunks (${sources.length})</div>
+             <div class="chunks-list">
+               ${sources.map((s, idx) => {
+                 const score = Number(s.relevance_score || 0);
+                 const pct = Math.max(0, Math.min(100, Math.round(score * 100)));
+                 const loc = locationStr(s);
+                 const citeTag = s.citation_tag || `[${s.filename}, passage ${Number(s.chunk_index) + 1}]`;
+                 return `
+                   <article id="chunk-${esc(s.chunk_id || idx)}" class="source-card">
+                     <div class="sourcehead">
+                       <div class="source-badges">
+                         <span class="pill accent">${esc(citeTag)}</span>
+                         <span>${esc(s.filename)}</span>
+                         <span class="pill">${esc(s.domain || 'general')}</span>
+                         ${loc ? `<span class="pill teal">${loc}</span>` : ''}
+                       </div>
+                       <div class="score-wrap" title="Cosine similarity relevance score">
+                         <div class="score-bar"><div class="score-fill" style="width:${pct}%"></div></div>
+                         <span class="score">${score.toFixed(2)} (${pct}%)</span>
+                       </div>
+                     </div>
+                     <p>${esc(s.text)}</p>
+                     <div class="meta">
+                       <span>Rank #${esc(s.rank || idx + 1)}</span>
+                       <span>Passage ${Number(s.chunk_index) + 1}</span>
+                       <span>Chunk ID: ${esc(s.chunk_id || 'N/A')}</span>
+                       <span>Doc ID: ${esc(s.document_id || 'N/A')}</span>
+                     </div>
+                   </article>
+                 `;
+               }).join('')}
+             </div>
+           </div>`
+        : '';
+
+      const stagesHtml = stages.length
+        ? `<div class="meta"><span>Stages: ${stages.map(st => `${esc(st.agent)} (${esc(st.status)}, ${st.duration_ms}ms)`).join(' → ')}</span></div>`
+        : '';
+
+      $('#results').innerHTML = `
+        <div class="agent-summary">
+          <div class="summary-left">${resolutionBadges}</div>
+          <span class="confidence-badge ${esc(confidence.label)}" title="${esc(confidence.explanation || '')}">
+            Confidence: ${esc(confidence.label)} · ${Number(confidence.score || 0).toFixed(2)}
+          </span>
+        </div>
+
+        <!-- Generated Natural-Language Answer Card -->
+        <div class="answer-card">
+          <div class="answer-head">
+            <span>Generated Answer</span>
+            <span class="field-hint">${esc(confidence.explanation || '')}</span>
+          </div>
+          <div class="answer-body">${answerHtml}</div>
+          <div class="tts-bar" role="region" aria-label="Text-to-speech playback controls">
+            <div class="tts-controls">
+              <button id="ttsStartBtn" class="btn secondary sm" type="button">🔊 Read aloud</button>
+              <button id="ttsPauseBtn" class="btn secondary sm" type="button" disabled>⏸ Pause</button>
+              <button id="ttsResumeBtn" class="btn secondary sm" type="button" disabled>▶ Resume</button>
+              <button id="ttsStopBtn" class="btn secondary sm" type="button" disabled>■ Stop</button>
+              <span id="ttsStateLabel" class="tts-state">Ready to read aloud</span>
+            </div>
+            <div class="tts-settings">
+              <label for="ttsVoiceSelect">Voice:</label>
+              <select id="ttsVoiceSelect" aria-label="Text-to-speech voice"></select>
+              <label for="ttsRateSelect">Speed:</label>
+              <select id="ttsRateSelect" aria-label="Text-to-speech speed">
+                <option value="0.85">0.85x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.15">1.15x</option>
+                <option value="1.3">1.3x</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expandable Response Transparency Panel (M3.4) -->
+        <div class="transparency-panel" role="region" aria-label="Response Transparency Panel">
+          <button id="transparencyToggleBtn" class="transparency-toggle" type="button" aria-expanded="${isLowOrNone ? 'true' : 'true'}">
+            <div class="transparency-title-wrap">
+              <span class="transparency-title">Response Transparency & Evidence</span>
+              <span class="pill">${usedDocs.length} docs · ${sources.length} chunks</span>
+              ${isLowOrNone ? '<span class="pill warn">Review evidence</span>' : ''}
+            </div>
+            <span id="transparencyChevron" class="field-hint">Hide evidence ▲</span>
+          </button>
+          <div id="transparencyBody" class="transparency-body">
+            ${lowConfBanner}
+            ${metaGridHtml}
+            ${docsHtml}
+            ${chunksHtml}
+            ${stagesHtml}
+          </div>
+        </div>
+      `;
+
+      // Bind Transparency Panel toggle
+      const toggleBtn = $('#transparencyToggleBtn');
+      const bodyEl = $('#transparencyBody');
+      const chevronEl = $('#transparencyChevron');
+      toggleBtn.addEventListener('click', () => {
+        const collapsed = bodyEl.classList.toggle('collapsed');
+        toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+        chevronEl.textContent = collapsed ? 'Show evidence ▼' : 'Hide evidence ▲';
+      });
+
+      // Bind Linked Citations in Answer -> Expand & Scroll to Chunk
+      document.querySelectorAll('.cite-link[data-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (bodyEl.classList.contains('collapsed')) {
+            bodyEl.classList.remove('collapsed');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+            chevronEl.textContent = 'Hide evidence ▲';
+          }
+          const target = document.getElementById(btn.dataset.jump);
+          if (target) {
+            document.querySelectorAll('.source-card.highlighted').forEach(el => el.classList.remove('highlighted'));
+            target.classList.add('highlighted');
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => target.classList.remove('highlighted'), 2600);
+          }
+        });
+      });
+
+      // Bind TTS controls
+      loadVoices();
+      updateTtsUI();
+      $('#ttsStartBtn').addEventListener('click', () => speakText(latestAnswerText));
+      $('#ttsPauseBtn').addEventListener('click', pauseSpeaking);
+      $('#ttsResumeBtn').addEventListener('click', resumeSpeaking);
+      $('#ttsStopBtn').addEventListener('click', stopSpeaking);
+
+      if ($('#ttsAutoRead').checked && latestAnswerText) {
+        speakText(latestAnswerText);
+      }
+    }
+
+    async function runQuery(questionText, clarificationResponse = null) {
+      const button = $('#queryBtn');
+      button.disabled = true;
+      button.textContent = 'Searching…';
+      $('#clarificationBox').innerHTML = '';
+      $('#queryMsg').className = 'message';
+      stopSpeaking();
+
+      try {
+        const status = await fetch('/health').then(r => r.json());
+        if (!status.indexed_chunks) {
+          show($('#queryMsg'), 'There are no indexed passages yet. Add documents first, then come back to ask a question.', 'info');
+          return;
+        }
+        await ensureSession();
+
+        const payload = {
+          question: questionText,
+          session_id: sessionId,
+          top_k: Number($('#topK').value),
+          domain: $('#filterDomain').value || null,
+        };
+        if (clarificationResponse) payload.clarification_response = clarificationResponse;
+
+        const response = await fetch('/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+        if (!response.ok) throw Error(data.detail || 'Search failed');
+
+        if (data.session_id) sessionId = data.session_id;
+        updateSessionUI(data.memory);
+
+        if (data.status === 'needs_clarification') {
+          $('#results').innerHTML = '';
+          renderClarification(data);
+          return;
+        }
+
+        // Record completed turn in UI timeline
+        conversationTurns.push({
+          user: questionText,
+          resolved: data.resolved_query,
+          answer: data.answer,
+        });
+        renderHistory();
+        renderResponseAndTransparency(data);
+      } catch (error) {
+        show($('#queryMsg'), error.message, 'error');
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Search documents';
+      }
+    }
+
+    $('#queryForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const q = $('#question').value.trim();
+      if (!q) return;
+      await runQuery(q);
+    });
+
+    async function health() {
+      try {
+        const response = await fetch('/health');
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        const backend = data.embedding_backend || 'Connected';
+        const mode = backend === 'local_hash' ? 'Local mode' : backend;
+        $('#health').textContent = `${mode} · ${data.indexed_chunks} passages`;
+        $('#healthDot').classList.add('ok');
+        $('#topHealthDot').classList.add('ok');
+        $('#sidebarStatus').textContent = 'Local workspace connected';
+      } catch {
+        $('#health').textContent = 'API unavailable';
+        $('#healthDot').classList.remove('ok');
+        $('#topHealthDot').classList.remove('ok');
+        $('#sidebarStatus').textContent = 'Start the local server to connect';
+      }
+    }
+
+    async function loadDocs() {
+      const list = $('#docList');
+      list.innerHTML = '<p class="field-hint">Loading your documents…</p>';
+      try {
+        const response = await fetch('/documents');
+        if (!response.ok) throw Error('Could not load the document list.');
+        const docs = await response.json();
+        const domains = [...new Set(docs.map(doc => doc.domain).filter(Boolean))];
+        const prevDomain = $('#filterDomain').value;
+        $('#filterDomain').innerHTML = '<option value="">All domains (or active context)</option>' + domains.map(domain => `<option value="${esc(domain)}">${esc(domain)}</option>`).join('');
+        if (prevDomain && domains.includes(prevDomain)) $('#filterDomain').value = prevDomain;
+        const anPrev = $('#anDomain').value;
+        $('#anDomain').innerHTML = '<option value="">All domains</option>' + domains.map(domain => `<option value="${esc(domain)}">${esc(domain)}</option>`).join('');
+        if (anPrev && domains.includes(anPrev)) $('#anDomain').value = anPrev;
+        $('#docSummary').textContent = `${docs.length} ${docs.length === 1 ? 'document' : 'documents'}`;
+        list.innerHTML = docs.length
+          ? `<div class="table-wrap"><table><thead><tr><th>Document</th><th>Domain</th><th>Format</th><th>Passages</th></tr></thead><tbody>${docs.map(doc => `<tr><td>${esc(doc.filename)}</td><td>${esc(doc.domain)}</td><td>${esc((doc.file_type || '').toUpperCase())}</td><td>${doc.chunks}</td></tr>`).join('')}</tbody></table></div>`
+          : '<div class="empty"><span class="empty-mark" aria-hidden="true">▤</span>No documents yet. Choose <b>Add documents</b> to get started.</div>';
+      } catch (error) {
+        list.textContent = error.message;
+        list.className = 'message show error';
+      }
+    }
+
+    // =========================================================================
+    // M4.1 Query Analytics & Knowledge Gap Dashboard
+    // =========================================================================
+    async function loadAnalytics() {
+      $('#analyticsMsg').className = 'message';
+      const params = new URLSearchParams();
+      const d = $('#anDomain').value;
+      const qt = $('#anQueryType').value;
+      const cl = $('#anConfidence').value;
+      const st = $('#anStatus').value;
+      const sd = $('#anStartDate').value;
+      const ed = $('#anEndDate').value;
+      const gb = $('#anGroupBy').value || 'domain';
+      if (d) params.set('domain', d);
+      if (qt) params.set('query_type', qt);
+      if (cl) params.set('confidence_level', cl);
+      if (st) params.set('status', st);
+      if (sd) params.set('start_date', sd);
+      if (ed) params.set('end_date', ed);
+      params.set('group_by', gb);
+
+      try {
+        const res = await fetch('/analytics?' + params.toString());
+        if (!res.ok) throw Error('Failed to load analytics data.');
+        const data = await res.json();
+        const s = data.summary || {};
+
+        $('#analyticsKpis').innerHTML = `
+          <div class="kpi-card"><span>Total queries</span><strong>${s.total_queries ?? 0}</strong><small>${s.answered_count ?? 0} answered</small></div>
+          <div class="kpi-card"><span>Clarification rate</span><strong>${Math.round((s.clarification_rate || 0) * 100)}%</strong><small>${s.clarification_count ?? 0} clarifications</small></div>
+          <div class="kpi-card"><span>Unanswered / Low conf</span><strong>${(s.unanswered_count ?? 0) + (s.low_confidence_count ?? 0)}</strong><small>${s.unanswered_count ?? 0} unanswered · ${s.low_confidence_count ?? 0} low</small></div>
+          <div class="kpi-card"><span>Avg confidence</span><strong>${Number(s.avg_confidence_score || 0).toFixed(2)}</strong><small>Avg top rel ${Number(s.avg_top_relevance || 0).toFixed(2)}</small></div>
+          <div class="kpi-card"><span>Knowledge gaps</span><strong>${s.knowledge_gaps_count ?? 0}</strong><small>Avg latency ${Number(s.avg_duration_ms || 0).toFixed(1)} ms</small></div>
+        `;
+
+        const gaps = data.knowledge_gaps || [];
+        $('#analyticsGaps').innerHTML = gaps.length
+          ? gaps.map(g => `
+              <div class="gap-card ${esc(g.severity)}">
+                <div class="gap-head">
+                  <div>
+                    <span class="severity-badge ${esc(g.severity)}">${esc(g.severity)}</span>
+                    <strong style="margin-left:6px;font-size:12.5px">${esc(g.theme)}</strong>
+                    <span class="pill" style="margin-left:6px">${esc(g.domain)}</span>
+                  </div>
+                  <span class="field-hint">${g.occurrence_count} ${g.occurrence_count === 1 ? 'query' : 'queries'} · ${g.unanswered_count} unanswered · avg rel ${Number(g.avg_top_relevance || 0).toFixed(2)}</span>
+                </div>
+                <div style="font-size:11px;color:#46536a;margin-bottom:5px"><strong>Recommendation:</strong> ${esc(g.recommendation)}</div>
+                <div class="field-hint">Sample queries: ${(g.sample_queries || []).map(q => `"${esc(q)}"`).join(', ')}</div>
+              </div>
+            `).join('')
+          : '<div class="empty" style="padding:16px">No knowledge gaps detected for the selected filters.</div>';
+
+        const groupLabelMap = { domain: 'Domain', query_type: 'Query Type', confidence_level: 'Confidence Level', status: 'Resolution Status', date: 'Date' };
+        $('#groupedHeading').textContent = `Breakdown by ${groupLabelMap[gb] || 'Domain'}`;
+        const grouped = data.grouped_breakdown || [];
+        const maxGroupCount = Math.max(1, ...grouped.map(g => g.count));
+        $('#analyticsGrouped').innerHTML = grouped.length
+          ? grouped.map(g => `
+              <div class="bar-row">
+                <div class="bar-head"><span><strong>${esc(g.group)}</strong> (${g.count})</span><span>conf ${Number(g.avg_confidence || 0).toFixed(2)} · gaps ${g.unanswered_count + g.low_confidence_count}</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.round((g.count / maxGroupCount) * 100)}%"></div></div>
+              </div>
+            `).join('')
+          : '<div class="field-hint">No grouped records yet.</div>';
+
+        const trends = data.confidence_trends || [];
+        $('#analyticsTrends').innerHTML = trends.length
+          ? trends.map(t => `
+              <div class="bar-row">
+                <div class="bar-head"><span><strong>${esc(t.date)}</strong> (${t.queries} queries)</span><span>avg conf ${Number(t.avg_confidence || 0).toFixed(2)} · issues ${t.unanswered_or_low}</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round((t.avg_confidence || 0) * 100))}%;background:var(--teal)"></div></div>
+              </div>
+            `).join('')
+          : '<div class="field-hint">No trend records yet.</div>';
+
+        const themes = data.top_themes || [];
+        $('#analyticsThemes').innerHTML = themes.length
+          ? themes.map(t => `<span class="pill accent">${esc(t.theme)} (${t.count})</span>`).join('')
+          : '<span class="field-hint">No query themes recorded yet.</span>';
+
+        const topDocs = data.top_documents || [];
+        const maxDocRefs = Math.max(1, ...topDocs.map(d => d.references));
+        $('#analyticsDocs').innerHTML = topDocs.length
+          ? topDocs.map(doc => `
+              <div class="bar-row">
+                <div class="bar-head"><span>${esc(doc.filename)}</span><span>${doc.references} refs</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.round((doc.references / maxDocRefs) * 100)}%;background:var(--green)"></div></div>
+              </div>
+            `).join('')
+          : '<div class="field-hint">No referenced documents yet.</div>';
+
+        const events = data.recent_events || [];
+        $('#analyticsEvents').innerHTML = events.length
+          ? `<table><thead><tr><th>Query</th><th>Domain</th><th>Type</th><th>Status</th><th>Confidence</th><th>Top Rel</th><th>Duration</th></tr></thead><tbody>
+              ${events.map(ev => `
+                <tr>
+                  <td>${esc(ev.user_query)}</td>
+                  <td>${esc(ev.domain)}</td>
+                  <td>${esc(ev.query_type)}</td>
+                  <td>${esc(ev.resolution_status)}</td>
+                  <td><span class="confidence-badge ${esc(ev.confidence_label)}">${esc(ev.confidence_label)} (${Number(ev.confidence_score || 0).toFixed(2)})</span></td>
+                  <td>${Number(ev.top_relevance_score || 0).toFixed(2)}</td>
+                  <td>${Number(ev.total_duration_ms || 0).toFixed(1)} ms</td>
+                </tr>
+              `).join('')}
+            </tbody></table>`
+          : '<div class="empty" style="padding:16px">No query events logged yet. Ask questions in the Ask tab to see analytics.</div>';
+      } catch (err) {
+        show($('#analyticsMsg'), err.message, 'error');
+      }
+    }
+
+    $('#anApplyBtn').addEventListener('click', loadAnalytics);
+    $('#analyticsRefreshBtn').addEventListener('click', loadAnalytics);
+    $('#analyticsResetBtn').addEventListener('click', async () => {
+      try {
+        await fetch('/analytics', { method: 'DELETE' });
+        await loadAnalytics();
+        show($('#analyticsMsg'), 'Analytics log cleared.', 'info');
+      } catch (err) {
+        show($('#analyticsMsg'), err.message, 'error');
+      }
+    });
+
+    $('#refreshBtn').addEventListener('click', loadDocs);
+    health();
+    loadDocs();
+    ensureSession();
+    setInterval(health, 15000);
+  </script>
+</body>
+</html>

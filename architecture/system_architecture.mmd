@@ -1,0 +1,22 @@
+flowchart TD
+ U[Web UI: Upload / Chat / Transparency / Analytics] --> VOICE[Web Speech API: STT & Chunked TTS]
+ U --> API[FastAPI Backend]
+ API --> ING[Ingestion Pipeline]
+ ING --> EXT[PDF / DOCX / TXT / CSV Extraction]
+ EXT --> CLEAN[Cleaning and Chunking]
+ CLEAN --> EMB[Embedding Service: Local Hash / Sentence Transformers / OpenAI]
+ EMB --> VDB[(ChromaDB Vector Store)]
+ API --> ORCH[Multi-Agent Query Orchestrator]
+ ORCH <--> MEM[Conversation Memory Agent: Session Store]
+ ORCH --> Q[Query Understanding Agent]
+ ORCH --> CLAR[Clarification Agent]
+ CLAR -->|Needs Clarification| U
+ ORCH --> RET[Retrieval Agent + Hybrid Reranker]
+ RET <--> VDB
+ RET --> GEN[Response Generation Agent]
+ GEN --> LLM[Extractive / OpenAI LLM]
+ LLM --> TRANS[Response Transparency & Citation Mapper]
+ TRANS --> U
+ ORCH --> AN[Query Analytics & Knowledge Gap Module]
+ AN --> ANDB[(SQLite analytics.db)]
+ AN --> U

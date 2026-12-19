@@ -2,21 +2,6 @@
 
 An end-to-end document ingestion, multi-agent RAG, voice-enabled, transparent, and analytics-driven knowledge assistant across **Education**, **Business**, and **Healthcare** domains.
 
-## Tech Stack
-| Layer | Technology / Library | Purpose |
-|---|---|---|
-| **Backend API** | FastAPI, Uvicorn | REST endpoints, request routing, and serving the web UI |
-| **Language** | Python 3.11+ | Core backend & agent orchestration |
-| **Data Validation** | Pydantic v2 | Request/response schemas and validation |
-| **Document Parsing** | PyMuPDF (`fitz`), `python-docx`, `pandas` | Text, table, PDF page number, and DOCX heading extraction |
-| **Vector Store** | ChromaDB | Persistent local vector database (`./chroma_db`) with cosine similarity |
-| **Embeddings** | Local Feature-Hash (default), Sentence Transformers (optional), OpenAI `text-embedding-3-small` (optional) | Text-to-vector conversion |
-| **Answer Generation** | Extractive Sentence Synthesis (default), OpenAI `gpt-4o-mini` (optional) | Grounded, source-cited answers |
-| **Analytics Storage** | SQLite (`./analytics.db`) | Query telemetry, confidence trends, and knowledge gap clustering |
-| **Frontend UI** | HTML5, CSS3, Vanilla JavaScript | Upload, multi-turn Q&A, Clarification cards, Transparency Panel, Analytics Dashboard |
-| **Voice Interaction** | Web Speech API (`SpeechRecognition` & `speechSynthesis`) | Browser Speech-to-Text input and chunked Text-to-Speech output |
-| **Testing & Config** | `unittest`, `python-dotenv` | Automated unit/E2E tests and environment configuration |
-
 ## Core Capabilities
 - **Knowledge Base Ingestion (`app/ingestion.py`, `app/vector_store.py`)**: Upload PDF, DOCX, TXT, and CSV files by domain; extracts page numbers and heading sections; chunks and indexes vectors into persistent local ChromaDB (`./chroma_db`).
 - **Multi-Agent Orchestration (`app/orchestrator.py`)**:
@@ -41,7 +26,7 @@ The default backends run locally with no API key required (`EMBEDDING_BACKEND=lo
 
 ## Run the Application
 ```powershell
-.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+uvicorn app.main:app --reload
 ```
 - Interactive Web UI: http://127.0.0.1:8000/
 - Swagger API Docs: http://127.0.0.1:8000/docs

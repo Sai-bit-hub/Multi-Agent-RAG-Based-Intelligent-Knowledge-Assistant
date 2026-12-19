@@ -1,0 +1,8 @@
+HEALTHCARE CLINIC PATIENT GUIDE — SAMPLE DOMAIN
+Appointment scheduling and cancellation: Patients may schedule outpatient appointments through the online patient portal or by calling the clinic front desk. Appointments must be canceled or rescheduled at least 24 hours in advance to avoid a late cancellation fee. Patients arriving more than 15 minutes late may need to reschedule for the next available slot.
+
+Prescription refills: To request a prescription refill, log into the patient portal, select Medications, choose the active prescription, and submit a refill request to your primary care provider. Refill requests require 48 business hours for review and pharmacy transmission. Controlled medications cannot be refilled without an in-person clinical evaluation.
+
+Telehealth consultations: Telehealth video visits are available for follow-up consultations and minor non-emergency symptoms. Patients must join the secure video link 10 minutes before the scheduled time using a device with a working camera and microphone.
+
+Emergency triage and patient privacy: For severe chest pain, difficulty breathing, or life-threatening emergencies, call 911 or go to the nearest emergency department immediately rather than booking a clinic or telehealth visit. Patient health records are protected under HIPAA privacy rules, and written authorization is required before sharing records with third parties.

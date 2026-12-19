@@ -1,0 +1,11 @@
+[
+  {"question":"What is the minimum attendance requirement?","domain":"education","expected_type":"factual","expected_filename":"education_policy.txt"},
+  {"question":"How many days of annual leave do employees receive?","domain":"business","expected_type":"factual","expected_filename":"employee_handbook.txt"},
+  {"question":"How do I request an academic extension?","domain":"education","expected_type":"procedural","expected_filename":"education_policy.txt"},
+  {"question":"What steps should I follow to request annual leave?","domain":"business","expected_type":"procedural","expected_filename":"employee_handbook.txt"},
+  {"question":"Compare the attendance requirement with the academic extension process.","domain":"education","expected_type":"comparative","expected_filename":"education_policy.txt"},
+  {"question":"Compare annual leave with the purchase request approval process.","domain":"business","expected_type":"comparative","expected_filename":"employee_handbook.txt"},
+  {"question":"What should I do about it?","domain":"education","expected_type":"ambiguous","expected_filename":null},
+  {"question":"Can you help me?","domain":"business","expected_type":"ambiguous","expected_filename":null},
+  {"question":"What is the company office address and CEO name?","domain":"business","expected_type":"factual","expected_filename":null}
+]

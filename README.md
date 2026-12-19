@@ -107,3 +107,5 @@ An end-to-end, offline-first **Multi-Agent Retrieval-Augmented Generation (RAG)*
 
 - **Automated Tests**: `48/48` passing across ingestion, embeddings, M2/M3/M4 agents, API lifecycle, and 3-domain E2E flows.
 - **3-Domain Benchmark**: `9/9 (100%)` cross-domain Top-1 retrieval, `16/16 (100%)` routing accuracy, `3/3` clarification accuracy, and `4/4` gap rejection.
+
+**Live Demo**: https://multi-agent-rag-based-intelligent-5o9n.onrender.com
